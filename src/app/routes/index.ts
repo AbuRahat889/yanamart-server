@@ -3,6 +3,7 @@ import { AuthRouters } from "../modules/auth/auth.routes";
 import { UserRouters } from "../modules/user/user.routes";
 import { CategoryRouters } from "../modules/category/category.routes";
 import { ProductRouters } from "../modules/product/product.routes";
+import { OrderRouters } from "../modules/order/order.routes";
 
 const router = express.Router();
 
@@ -22,6 +23,10 @@ const moduleRoutes = [
   {
     path: "/products",
     route: ProductRouters,
+  },
+  {
+    path: "/orders",
+    route: OrderRouters,
   },
 ];
 

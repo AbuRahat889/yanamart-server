@@ -3,7 +3,6 @@ import httpStatus from "http-status";
 import catchAsync from "../../helpers/catchAsync";
 import sendResponse from "../../helpers/sendResponse";
 import { ProductServices } from "./product.service";
-import { fileUploader } from "../../middlewares/fileUploader";
 
 const getAllProducts = catchAsync(async (req: Request, res: Response) => {
   const result = await ProductServices.getAllProducts(req.query);
