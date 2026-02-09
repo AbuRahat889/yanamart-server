@@ -17,24 +17,11 @@ const getAllProducts = catchAsync(async (req: Request, res: Response) => {
 
 const createProduct = catchAsync(async (req: Request, res: Response) => {
   const payload = req.body;
-  const files = (req.files as any)?.productImage || [];
 
-  // Upload files to DigitalOcean and collect URLs
-  const imageUrls: string[] = [];
-  if (files.length > 0) {
-    const fileArray = Array.isArray(files) ? files : [files];
-    for (const file of fileArray) {
-      try {
-        const uploadResult = await fileUploader.uploadToDigitalOcean(file);
-        imageUrls.push(uploadResult.Location);
-      } catch (error) {
-        console.error("Image upload failed:", error);
-        throw new Error(`Failed to upload image: ${file.originalname}`);
-      }
-    }
-  }
-
-  const result = await ProductServices.createProduct(payload, imageUrls);
+  const result = await ProductServices.createProduct(
+    payload,
+    req.files as Express.Multer.File[],
+  );
   sendResponse(res, {
     statusCode: httpStatus.CREATED,
     success: true,
@@ -57,27 +44,11 @@ const getProductById = catchAsync(async (req: Request, res: Response) => {
 const updateProduct = catchAsync(async (req: Request, res: Response) => {
   const { id } = req.params;
   const payload = req.body;
-  const files = (req.files as any)?.productImage || [];
-
-  // Upload files to DigitalOcean and collect URLs
-  const imageUrls: string[] = [];
-  if (files.length > 0) {
-    const fileArray = Array.isArray(files) ? files : [files];
-    for (const file of fileArray) {
-      try {
-        const uploadResult = await fileUploader.uploadToDigitalOcean(file);
-        imageUrls.push(uploadResult.Location);
-      } catch (error) {
-        console.error("Image upload failed:", error);
-        throw new Error(`Failed to upload image: ${file.originalname}`);
-      }
-    }
-  }
 
   const result = await ProductServices.updateProduct(
     id as string,
     payload,
-    imageUrls,
+    req.files as Express.Multer.File[],
   );
   sendResponse(res, {
     statusCode: httpStatus.OK,
@@ -98,48 +69,16 @@ const deleteProduct = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
-const addProductImage = catchAsync(async (req: Request, res: Response) => {
-  const { productId } = req.params;
-  const file = req.file;
-
-  if (!file) {
-    throw new Error("Image file is required");
-  }
-
-  // Upload file to DigitalOcean
-  const uploadResult = await fileUploader.uploadToDigitalOcean(file);
-  const imageUrl = uploadResult.Location;
-
-  const result = await ProductServices.addProductImage(
-    productId as string,
-    imageUrl,
-  );
-  sendResponse(res, {
-    statusCode: httpStatus.CREATED,
-    success: true,
-    message: "Product image added successfully",
-    data: result,
-  });
-});
-
-const deleteProductImage = catchAsync(async (req: Request, res: Response) => {
-  const { imageId } = req.params;
-  const result = await ProductServices.deleteProductImage(imageId as string);
-  sendResponse(res, {
-    statusCode: httpStatus.OK,
-    success: true,
-    message: "Product image deleted successfully",
-    data: result,
-  });
-});
-
 const addReview = catchAsync(async (req: Request, res: Response) => {
   const { productId } = req.params;
-  const { rating, comment } = req.body;
+  const { rating, comment, userEmail, userName, title } = req.body;
   const result = await ProductServices.addReview(
     productId as string,
     rating,
+    title,
     comment,
+    userEmail,
+    userName,
   );
   sendResponse(res, {
     statusCode: httpStatus.CREATED,
@@ -166,8 +105,6 @@ export const ProductControllers = {
   getProductById,
   updateProduct,
   deleteProduct,
-  addProductImage,
-  deleteProductImage,
   addReview,
   getProductReviews,
 };

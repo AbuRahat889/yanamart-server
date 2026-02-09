@@ -85,7 +85,6 @@ const getAllProducts = async (filters: IProductFilters) => {
     take: limit,
     skip,
     include: {
-      productImages: true,
       category: {
         select: {
           id: true,
@@ -119,7 +118,7 @@ const createProduct = async (
     discountPrice?: number;
     productStock: number;
   },
-  imageUrls: string[] = [],
+  files: Express.Multer.File[],
 ) => {
   // Verify category exists
   const categoryExists = await prisma.category.findUnique({
@@ -129,12 +128,27 @@ const createProduct = async (
   if (!categoryExists) {
     throw new ApiError(httpStatus.NOT_FOUND, "Category not found");
   }
+  // Upload files to DigitalOcean and collect URLs
+  const imageUrls: string[] = [];
+
+  if (files.length > 0) {
+    const fileArray = Array.isArray(files) ? files : [files];
+    for (const file of fileArray) {
+      try {
+        const uploadResult = await fileUploader.uploadToDigitalOcean(file);
+        imageUrls.push(uploadResult.Location);
+      } catch (error) {
+        console.error("Image upload failed:", error);
+        throw new Error(`Failed to upload image: ${file.originalname}`);
+      }
+    }
+  }
 
   // Create the product
   const product = await prisma.product.create({
-    data: payload,
+    data: { ...payload, productImages: imageUrls },
+
     include: {
-      productImages: true,
       category: {
         select: {
           id: true,
@@ -144,22 +158,6 @@ const createProduct = async (
     },
   });
 
-  // Create product images if URLs are provided
-  if (imageUrls.length > 0) {
-    const createdImages = await Promise.all(
-      imageUrls.map((imageUrl) =>
-        prisma.productImage.create({
-          data: {
-            productId: product.id,
-            imageUrl,
-          },
-        }),
-      ),
-    );
-
-    product.productImages = createdImages;
-  }
-
   return product;
 };
 
@@ -167,7 +165,6 @@ const getProductById = async (id: string) => {
   const product = await prisma.product.findUnique({
     where: { id },
     include: {
-      productImages: true,
       category: {
         select: {
           id: true,
@@ -195,12 +192,11 @@ const updateProduct = async (
     discountPrice?: number;
     productStock?: number;
   },
-  imageUrls: string[] = [],
+  files: Express.Multer.File[],
 ) => {
   // Check if product exists
   const existingProduct = await prisma.product.findUnique({
     where: { id },
-    include: { productImages: true },
   });
 
   if (!existingProduct) {
@@ -218,33 +214,28 @@ const updateProduct = async (
     }
   }
 
-  // If new images are provided, delete old ones and add new ones
-  if (imageUrls.length > 0) {
-    // Delete old product images
-    await prisma.productImage.deleteMany({
-      where: { productId: id },
-    });
-
-    // Create new product images
-    const createdImages = await Promise.all(
-      imageUrls.map((imageUrl) =>
-        prisma.productImage.create({
-          data: {
-            productId: id,
-            imageUrl,
-          },
-        }),
-      ),
-    );
-
-    existingProduct.productImages = createdImages;
+  // Upload files to DigitalOcean and collect URLs
+  const imageUrls: string[] = [];
+  if (files.length > 0) {
+    const fileArray = Array.isArray(files) ? files : [files];
+    for (const file of fileArray) {
+      try {
+        const uploadResult = await fileUploader.uploadToDigitalOcean(file);
+        imageUrls.push(uploadResult.Location);
+      } catch (error) {
+        console.error("Image upload failed:", error);
+        throw new Error(`Failed to upload image: ${file.originalname}`);
+      }
+    }
   }
 
   const updatedProduct = await prisma.product.update({
     where: { id },
-    data: payload,
+    data: {
+      ...payload,
+      productImages: imageUrls.length > 0 ? imageUrls : undefined,
+    },
     include: {
-      productImages: true,
       category: {
         select: {
           id: true,
@@ -274,46 +265,13 @@ const deleteProduct = async (id: string) => {
   return deletedProduct;
 };
 
-const addProductImage = async (productId: string, imageUrl: string) => {
-  // Check if product exists
-  const existingProduct = await prisma.product.findUnique({
-    where: { id: productId },
-  });
-
-  if (!existingProduct) {
-    throw new ApiError(httpStatus.NOT_FOUND, "Product not found");
-  }
-
-  const productImage = await prisma.productImage.create({
-    data: {
-      productId,
-      imageUrl,
-    },
-  });
-
-  return productImage;
-};
-
-const deleteProductImage = async (imageId: string) => {
-  const image = await prisma.productImage.findUnique({
-    where: { id: imageId },
-  });
-
-  if (!image) {
-    throw new ApiError(httpStatus.NOT_FOUND, "Product image not found");
-  }
-
-  const deletedImage = await prisma.productImage.delete({
-    where: { id: imageId },
-  });
-
-  return deletedImage;
-};
-
 const addReview = async (
   productId: string,
   rating: number,
+  title: string,
   comment?: string,
+  userEmail?: string,
+  userName?: string,
 ) => {
   // Check if product exists
   const product = await prisma.product.findUnique({
@@ -338,7 +296,10 @@ const addReview = async (
     data: {
       productId,
       rating,
+      title: title,
       comment,
+      userEmail: userEmail || "anonymous",
+      userName: userName || "Anonymous User",
     },
   });
 
@@ -382,8 +343,6 @@ export const ProductServices = {
   getProductById,
   updateProduct,
   deleteProduct,
-  addProductImage,
-  deleteProductImage,
   addReview,
   getProductReviews,
 };
