@@ -12,13 +12,6 @@ import rateLimit from "express-rate-limit";
 import { BullMQAdapter } from "@bull-board/api/bullMQAdapter";
 import { ExpressAdapter } from "@bull-board/express";
 import { createBullBoard } from "@bull-board/api";
-import {
-  bullNotificationQueue,
-  communityPostFileQueue,
-  conversationListQueue,
-  messagePersistenceQueue,
-  otpQueueEmail,
-} from "./app/socket/redis";
 import prisma from "./app/lib/prisma";
 import handleWebHook from "./app/helpers/stripeWebHook";
 
@@ -90,22 +83,6 @@ app.use("/cancel", (req: Request, res: Response) => {
 app.use(morgan("dev"));
 
 app.use("/api/v1", router);
-
-const serverAdapter = new ExpressAdapter();
-serverAdapter.setBasePath("/admin/queues");
-createBullBoard({
-  queues: [
-    new BullMQAdapter(otpQueueEmail),
-    new BullMQAdapter(communityPostFileQueue),
-    new BullMQAdapter(bullNotificationQueue),
-    new BullMQAdapter(conversationListQueue),
-    new BullMQAdapter(messagePersistenceQueue),
-  ],
-  serverAdapter,
-});
-
-// Mount the dashboard
-app.use("/admin/queues", serverAdapter.getRouter());
 
 app.use(globalErrorHandler);
 

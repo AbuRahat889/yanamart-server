@@ -2,7 +2,7 @@ import { Server } from "http";
 import app from "./app"; 
 import config from "./config";
 import seedSuperAdmin from "./app/seedSuperAdmin";
-import socketConnect from "./app/socket/socket";
+
 
 const port = config.port || 5001;
  
@@ -13,10 +13,6 @@ async function main() {
     seedSuperAdmin();
   });
  
-
-  // Initialize WebSocket server
-  socketConnect(server);
-
   const exitHandler = () => {
     if (server) {
       server.close(() => {
