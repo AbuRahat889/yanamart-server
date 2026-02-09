@@ -1,0 +1,148 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String              @id @default(auto()) @map("_id") @db.ObjectId
+  fullName        String
+  email           String              @unique
+  password        String?
+  profileImage    String?
+  dateOfBirth     DateTime?
+  language        String              @default("en")
+  gender          EnumGender?
+  socialLoginType EnumSocialLoginType @default(EMAIL_PASSWORD)
+  address         String?
+  fcmToken        String?
+  phone           String?
+  isVerified      Boolean             @default(false)
+  isNotify        Boolean             @default(false)
+  role            UserRole            @default(USER)
+  status          UserStatus          @default(ACTIVE)
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  otp                  Otp[]
+  otpVerificationToken OtpVerificationToken?
+
+  @@map("users")
+}
+
+enum EnumSocialLoginType {
+  EMAIL_PASSWORD
+  GOOGLE
+}
+
+model Otp {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String   @db.ObjectId
+  otpCode   Int
+  expiry    DateTime
+  createdAt DateTime @default(now())
+
+  @@unique([userId, otpCode])
+  @@map("otp")
+}
+
+model OtpVerificationToken {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String   @unique @db.ObjectId
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("otpVerificationsToken")
+}
+
+model Category {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  categoryName String   @unique
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  products Product[]
+
+  @@map("categories")
+}
+
+model Product {
+  id                 String   @id @default(auto()) @map("_id") @db.ObjectId
+  productName        String
+  productCategory    String   @db.ObjectId
+  productDescription String
+  productPrice       Float
+  discountPrice      Float?
+  productStock       Int
+  rating             Float    @default(0)
+  totalReviews       Int      @default(0)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  category      Category       @relation(fields: [productCategory], references: [id], onDelete: Cascade)
+  productImages ProductImage[]
+  reviews       Review[]
+
+  @@index([productCategory])
+  @@map("products")
+}
+
+model ProductImage {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  productId String   @db.ObjectId
+  imageUrl  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@map("product_images")
+}
+
+model Review {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  productId String   @db.ObjectId
+  rating    Int
+  title     String
+  comment   String?
+  userName  String
+  userEmail String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@map("reviews")
+}
+
+enum ConversationStatus {
+  ACTIVE
+  DEACTIVE
+}
+
+enum UserRole {
+  ADMIN
+  USER
+}
+
+enum UserStatus {
+  PENDING
+  ACTIVE
+  INACTIVE
+  BLOCKED
+  CANCELED
+}
+
+enum EnumGender {
+  Male
+  Female
+  Other
+}
