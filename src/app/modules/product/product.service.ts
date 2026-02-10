@@ -125,6 +125,7 @@ const createProduct = async (payload: any, files: Express.Multer.File[]) => {
     for (const file of files) {
       try {
         const uploadResult = await fileUploader.uploadToDigitalOcean(file);
+        console.log(uploadResult, "check");
         imageUrls.push(uploadResult.Location);
       } catch (error) {
         console.error("Image upload failed:", error);

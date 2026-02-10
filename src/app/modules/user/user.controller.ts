@@ -1,11 +1,8 @@
-import httpStatus from "http-status";
-import { UserServices } from "./user.service";
 import { Request, Response } from "express";
+import httpStatus from "http-status";
 import catchAsync from "../../helpers/catchAsync";
 import sendResponse from "../../helpers/sendResponse";
-import { contactMessageTemplate } from "../../utils/emailNotifications/contactUsEmail";
-import sentEmailUtility from "../../utils/sentEmailUtility";
-import config from "../../../config";
+import { UserServices } from "./user.service";
 
 const getAllUsers = catchAsync(async (req: Request, res: Response) => {
   const options = req.query;
