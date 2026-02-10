@@ -14,6 +14,8 @@ router.get("/", ProductControllers.getAllProducts);
 
 // Get product by ID
 router.get("/:id", ProductControllers.getProductById);
+// get related products by product ID
+router.get("/:id/related", ProductControllers.getRelatedProducts);
 
 // Create product with images (ADMIN only)
 router.post(

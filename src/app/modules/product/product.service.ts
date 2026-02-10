@@ -182,6 +182,27 @@ const getProductById = async (id: string) => {
   return product;
 };
 
+const getRelatedProducts = async (productId: string) => {
+  const product = await prisma.product.findUnique({
+    where: { id: productId },
+    select: { productCategory: true },
+  });
+
+  if (!product) throw new ApiError(httpStatus.NOT_FOUND, "Product not found");
+
+  // Find other products in the same category (exclude current product)
+  const related = await prisma.product.findMany({
+    where: {
+      productCategory: product.productCategory,
+      NOT: { id: productId },
+    },
+    take: 10, // limit how many related products you want
+    orderBy: { createdAt: "desc" },
+  });
+
+  return related;
+};
+
 const updateProduct = async (
   id: string,
   payload: {
@@ -337,18 +358,42 @@ const getProductReviews = async (productId: string) => {
     throw new ApiError(httpStatus.NOT_FOUND, "Product not found");
   }
 
+  // Fetch all reviews
   const reviews = await prisma.review.findMany({
     where: { productId },
     orderBy: { createdAt: "desc" },
   });
 
-  return reviews;
+  // Count reviews by star
+  const starCounts = await Promise.all(
+    [5, 4, 3, 2, 1].map(async (star) => {
+      const count = await prisma.review.count({
+        where: { productId, rating: star },
+      });
+      return { star, count };
+    }),
+  );
+
+  // Transform into object
+  const starSummary = starCounts.reduce(
+    (acc, item) => {
+      acc[`${item.star}Star`] = item.count;
+      return acc;
+    },
+    {} as Record<string, number>,
+  );
+
+  return {
+    reviews,
+    starSummary, // e.g., { "5Star": 10, "4Star": 1, ... }
+  };
 };
 
 export const ProductServices = {
   getAllProducts,
   createProduct,
   getProductById,
+  getRelatedProducts,
   updateProduct,
   deleteProduct,
   addReview,

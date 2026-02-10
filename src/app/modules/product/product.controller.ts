@@ -38,6 +38,17 @@ const getProductById = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
+const getRelatedProducts = catchAsync(async (req: Request, res: Response) => {
+  const { id } = req.params;
+  const result = await ProductServices.getRelatedProducts(id as string);
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "Related products fetched successfully",
+    data: result,
+  });
+});
+
 const updateProduct = catchAsync(async (req: Request, res: Response) => {
   const { id } = req.params;
   const payload = req.body;
@@ -101,6 +112,7 @@ export const ProductControllers = {
   getAllProducts,
   createProduct,
   getProductById,
+  getRelatedProducts,
   updateProduct,
   deleteProduct,
   addReview,
