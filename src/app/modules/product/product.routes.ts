@@ -28,7 +28,7 @@ router.post(
 // Update product with images (ADMIN only)
 router.patch(
   "/:id",
-  auth(UserRole.ADMIN),
+  // auth(UserRole.ADMIN),
   fileUploader.uploadMultipleImage,
   parseBodyData,
   validateRequest(ProductValidations.updateProductValidation),
@@ -36,7 +36,11 @@ router.patch(
 );
 
 // Delete product (ADMIN only)
-router.delete("/:id", auth(UserRole.ADMIN), ProductControllers.deleteProduct);
+router.delete(
+  "/:id",
+  //  auth(UserRole.ADMIN),
+  ProductControllers.deleteProduct,
+);
 
 // Product Reviews
 router.post("/:productId/reviews", ProductControllers.addReview);

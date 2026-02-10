@@ -104,12 +104,6 @@ const uploadToDigitalOcean = async (file: Express.Multer.File) => {
 
     // Remove local file
     await fs.promises.unlink(file.path);
-
-    // return {
-    //   Location: `${config.S3.space_origin_endpoint}/${Key}`,
-    //   Bucket,
-    //   Key,
-    // };
     return {
       Location: `${config.S3.space_endpoint}/${Bucket}/${Key}`,
       Bucket,
