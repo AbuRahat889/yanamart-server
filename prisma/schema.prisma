@@ -62,12 +62,11 @@ model OtpVerificationToken {
 }
 
 model Category {
-  id           String   @id @default(auto()) @map("_id") @db.ObjectId
-  categoryName String   @unique
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-
-  products Product[]
+  id           String    @id @default(auto()) @map("_id") @db.ObjectId
+  categoryName String    @unique
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  products     Product[]
 
   @@map("categories")
 }
@@ -86,8 +85,9 @@ model Product {
   updatedAt          DateTime @updatedAt
   productImages      String[] @default([])
 
-  category Category @relation(fields: [productCategory], references: [id], onDelete: Cascade)
-  reviews  Review[]
+  reviews    Review[]
+  categoryId String?   @db.ObjectId
+  category   Category? @relation(fields: [categoryId], references: [id])
 
   @@index([productCategory])
   @@map("products")

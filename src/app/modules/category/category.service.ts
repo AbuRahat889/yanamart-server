@@ -12,12 +12,12 @@ const getAllCategories = async (
 
   const whereCondition: any = {};
 
-  if (search) {
-    whereCondition.categoryName = {
-      contains: search,
-      mode: "insensitive",
-    };
-  }
+  // if (search) {
+  //   whereCondition.categoryName = {
+  //     contains: search,
+  //     mode: "insensitive",
+  //   };
+  // }
 
   const categories = await prisma.category.findMany({
     where: whereCondition,

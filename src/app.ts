@@ -1,19 +1,16 @@
+import bodyParser from "body-parser";
 import cors from "cors";
 import express, { Application, NextFunction, Request, Response } from "express";
+import rateLimit from "express-rate-limit";
 import httpStatus from "http-status";
+import morgan from "morgan";
+import path from "path";
+import handleWebHook from "./app/helpers/stripeWebHook";
+import { cancelTemplate } from "./app/lib/cancelTemplete";
+import prisma from "./app/lib/prisma";
+import { successTemplate } from "./app/lib/successTemplete";
 import globalErrorHandler from "./app/middlewares/globalErrorHandler";
 import router from "./app/routes";
-import path from "path";
-import morgan from "morgan";
-import { successTemplate } from "./app/lib/successTemplete";
-import { cancelTemplate } from "./app/lib/cancelTemplete";
-import bodyParser from "body-parser";
-import rateLimit from "express-rate-limit";
-import { BullMQAdapter } from "@bull-board/api/bullMQAdapter";
-import { ExpressAdapter } from "@bull-board/express";
-import { createBullBoard } from "@bull-board/api";
-import prisma from "./app/lib/prisma";
-import handleWebHook from "./app/helpers/stripeWebHook";
 
 const app: Application = express();
 const corsOptions = {
@@ -68,7 +65,7 @@ app.use(
 
 app.get("/", (req: Request, res: Response) => {
   res.send({
-    Message: "Halal check server is running. . .",
+    Message: "Server is running successfully.eeeeeeeeeeeee",
   });
 });
 

@@ -16,7 +16,7 @@ router.get("/:id", CategoryControllers.getCategoryById);
 // Create category (protected - only ADMIN can create)
 router.post(
   "/",
-  auth(UserRole.ADMIN),
+  // auth(UserRole.ADMIN),
   validateRequest(CategoryValidations.createCategoryValidation),
   CategoryControllers.createCategory,
 );

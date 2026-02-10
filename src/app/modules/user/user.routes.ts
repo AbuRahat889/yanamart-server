@@ -1,16 +1,15 @@
-import express from 'express';
-import { UserControllers } from './user.controller';
+import express from "express";
+import { UserControllers } from "./user.controller";
 import { UserRole } from "@prisma/client";
-import auth from '../../middlewares/auth';
-import { fileUploader } from '../../middlewares/fileUploader';
-import parseBodyData from '../../middlewares/parseBodyData';
-import validateRequest from '../../middlewares/validateRequest';
-import { UserValidations } from './user.validation';
+import auth from "../../middlewares/auth";
+import { fileUploader } from "../../middlewares/fileUploader";
+import parseBodyData from "../../middlewares/parseBodyData";
+import validateRequest from "../../middlewares/validateRequest";
+import { UserValidations } from "./user.validation";
 
 const router = express.Router();
 
-
-router.get("/all-users", auth(UserRole.ADMIN), UserControllers.getAllUsers);
+router.get("/all-users", UserControllers.getAllUsers);
 
 router.get("/me", auth(), UserControllers.getMyProfile);
 
@@ -24,21 +23,23 @@ router.put(
   fileUploader.uploadProfileImage,
   parseBodyData,
   validateRequest(UserValidations.updateProfileSchema),
-  UserControllers.updateUser
+  UserControllers.updateUser,
 );
 
-router.patch("/toggle-status/:userId", auth(), UserControllers.toggleUserStatus);
+router.patch(
+  "/toggle-status/:userId",
+  auth(),
+  UserControllers.toggleUserStatus,
+);
 
 router.patch("/toggle-notify", auth(), UserControllers.toggleUserNotify);
 
-router.delete("/delete/:userId", auth(UserRole.ADMIN), UserControllers.deleteUser);
-
-router.post(
-  "/contact-us", 
-  UserControllers.sendContactMail
+router.delete(
+  "/delete/:userId",
+  auth(UserRole.ADMIN),
+  UserControllers.deleteUser,
 );
 
-
-
+router.post("/contact-us", UserControllers.sendContactMail);
 
 export const UserRouters = router;
