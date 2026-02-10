@@ -85,9 +85,8 @@ model Product {
   updatedAt          DateTime @updatedAt
   productImages      String[] @default([])
 
-  reviews    Review[]
-  categoryId String?   @db.ObjectId
-  category   Category? @relation(fields: [categoryId], references: [id])
+  category Category @relation(fields: [productCategory], references: [id], onDelete: Cascade)
+  reviews  Review[]
 
   @@index([productCategory])
   @@map("products")

@@ -109,17 +109,7 @@ const getAllProducts = async (filters: IProductFilters) => {
   };
 };
 
-const createProduct = async (
-  payload: {
-    productName: string;
-    productCategory: string;
-    productDescription: string;
-    productPrice: number;
-    discountPrice?: number;
-    productStock: number;
-  },
-  files: Express.Multer.File[],
-) => {
+const createProduct = async (payload: any, files: Express.Multer.File[]) => {
   // Verify category exists
   const categoryExists = await prisma.category.findUnique({
     where: { id: payload.productCategory },
@@ -131,23 +121,32 @@ const createProduct = async (
   // Upload files to DigitalOcean and collect URLs
   const imageUrls: string[] = [];
 
-  if (files.length > 0) {
-    const fileArray = Array.isArray(files) ? files : [files];
-    for (const file of fileArray) {
+  if (files && files.length > 0) {
+    for (const file of files) {
       try {
         const uploadResult = await fileUploader.uploadToDigitalOcean(file);
         imageUrls.push(uploadResult.Location);
       } catch (error) {
         console.error("Image upload failed:", error);
-        throw new Error(`Failed to upload image: ${file.originalname}`);
+        throw new ApiError(
+          httpStatus.INTERNAL_SERVER_ERROR,
+          `Failed to upload image: ${file.originalname}`,
+        );
       }
     }
   }
 
   // Create the product
   const product = await prisma.product.create({
-    data: { ...payload, productImages: imageUrls },
-
+    data: {
+      productName: payload.productName,
+      productCategory: payload.productCategory,
+      productDescription: payload.productDescription,
+      productPrice: payload.productPrice,
+      discountPrice: payload.discountPrice,
+      productStock: payload.productStock,
+      productImages: imageUrls,
+    },
     include: {
       category: {
         select: {
@@ -192,7 +191,7 @@ const updateProduct = async (
     discountPrice?: number;
     productStock?: number;
   },
-  files: Express.Multer.File[],
+  files?: Express.Multer.File[],
 ) => {
   // Check if product exists
   const existingProduct = await prisma.product.findUnique({
@@ -214,27 +213,35 @@ const updateProduct = async (
     }
   }
 
-  // Upload files to DigitalOcean and collect URLs
+  // Upload new files to DigitalOcean and collect URLs
   const imageUrls: string[] = [];
-  if (files.length > 0) {
-    const fileArray = Array.isArray(files) ? files : [files];
-    for (const file of fileArray) {
+  if (files && files.length > 0) {
+    for (const file of files) {
       try {
         const uploadResult = await fileUploader.uploadToDigitalOcean(file);
         imageUrls.push(uploadResult.Location);
       } catch (error) {
         console.error("Image upload failed:", error);
-        throw new Error(`Failed to upload image: ${file.originalname}`);
+        throw new ApiError(
+          httpStatus.INTERNAL_SERVER_ERROR,
+          `Failed to upload image: ${file.originalname}`,
+        );
       }
     }
   }
 
+  // Prepare update data
+  const updateData: any = { ...payload };
+
+  // If new images were uploaded, replace the old ones
+  // If you want to append instead of replace, use: [...existingProduct.productImages, ...imageUrls]
+  if (imageUrls.length > 0) {
+    updateData.productImages = imageUrls;
+  }
+
   const updatedProduct = await prisma.product.update({
     where: { id },
-    data: {
-      ...payload,
-      productImages: imageUrls.length > 0 ? imageUrls : undefined,
-    },
+    data: updateData,
     include: {
       category: {
         select: {

@@ -16,11 +16,9 @@ const getAllProducts = catchAsync(async (req: Request, res: Response) => {
 
 const createProduct = catchAsync(async (req: Request, res: Response) => {
   const payload = req.body;
+  const files = req.files as Express.Multer.File[];
 
-  const result = await ProductServices.createProduct(
-    payload,
-    req.files as Express.Multer.File[],
-  );
+  const result = await ProductServices.createProduct(payload, files || []);
   sendResponse(res, {
     statusCode: httpStatus.CREATED,
     success: true,
@@ -43,11 +41,12 @@ const getProductById = catchAsync(async (req: Request, res: Response) => {
 const updateProduct = catchAsync(async (req: Request, res: Response) => {
   const { id } = req.params;
   const payload = req.body;
+  const files = req.files as Express.Multer.File[];
 
   const result = await ProductServices.updateProduct(
     id as string,
     payload,
-    req.files as Express.Multer.File[],
+    files,
   );
   sendResponse(res, {
     statusCode: httpStatus.OK,

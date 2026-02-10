@@ -16,20 +16,24 @@ const createProductValidation = z.object({
       })
       .min(1, "Product description cannot be empty"),
     productPrice: z
-      .number({
-        required_error: "Product price is required",
-      })
-      .positive("Product price must be positive"),
+      .union([z.number(), z.string()])
+      .transform((val) => Number(val))
+      .refine((val) => !isNaN(val) && val > 0, {
+        message: "Product price must be a positive number",
+      }),
     discountPrice: z
-      .number()
-      .positive("Discount price must be positive")
+      .union([z.number(), z.string()])
+      .transform((val) => Number(val))
+      .refine((val) => !isNaN(val) && val > 0, {
+        message: "Discount price must be a positive number",
+      })
       .optional(),
     productStock: z
-      .number({
-        required_error: "Product stock is required",
-      })
-      .int()
-      .nonnegative("Product stock cannot be negative"),
+      .union([z.number(), z.string()])
+      .transform((val) => Number(val))
+      .refine((val) => !isNaN(val) && Number.isInteger(val) && val >= 0, {
+        message: "Product stock must be a non-negative integer",
+      }),
     productImages: z.array(z.string().url("Invalid image URL")).optional(),
   }),
 });
@@ -43,17 +47,25 @@ const updateProductValidation = z.object({
       .min(1, "Product description cannot be empty")
       .optional(),
     productPrice: z
-      .number()
-      .positive("Product price must be positive")
+      .union([z.number(), z.string()])
+      .transform((val) => Number(val))
+      .refine((val) => !isNaN(val) && val > 0, {
+        message: "Product price must be a positive number",
+      })
       .optional(),
     discountPrice: z
-      .number()
-      .positive("Discount price must be positive")
+      .union([z.number(), z.string()])
+      .transform((val) => Number(val))
+      .refine((val) => !isNaN(val) && val > 0, {
+        message: "Discount price must be a positive number",
+      })
       .optional(),
     productStock: z
-      .number()
-      .int()
-      .nonnegative("Product stock cannot be negative")
+      .union([z.number(), z.string()])
+      .transform((val) => Number(val))
+      .refine((val) => !isNaN(val) && Number.isInteger(val) && val >= 0, {
+        message: "Product stock must be a non-negative integer",
+      })
       .optional(),
   }),
 });

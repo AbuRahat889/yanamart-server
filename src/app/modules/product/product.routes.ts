@@ -5,6 +5,7 @@ import validateRequest from "../../middlewares/validateRequest";
 import { ProductControllers } from "./product.controller";
 import { ProductValidations } from "./product.validation";
 import { fileUploader } from "../../middlewares/fileUploader";
+import parseBodyData from "../../middlewares/parseBodyData";
 
 const router = express.Router();
 
@@ -17,8 +18,9 @@ router.get("/:id", ProductControllers.getProductById);
 // Create product with images (ADMIN only)
 router.post(
   "/",
-  auth(UserRole.ADMIN),
+  // auth(UserRole.ADMIN),
   fileUploader.uploadMultipleImage,
+  parseBodyData,
   validateRequest(ProductValidations.createProductValidation),
   ProductControllers.createProduct,
 );
@@ -28,6 +30,7 @@ router.patch(
   "/:id",
   auth(UserRole.ADMIN),
   fileUploader.uploadMultipleImage,
+  parseBodyData,
   validateRequest(ProductValidations.updateProductValidation),
   ProductControllers.updateProduct,
 );

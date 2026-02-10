@@ -217,10 +217,7 @@ const upload = multer({ storage });
 const uploadProfileImage = upload.single("profileImage");
 const chatImage = upload.single("chatImage");
 const uploadSignatureImage = upload.single("signature");
-const uploadMultipleImage = upload.fields([
-  { name: "productImage", maxCount: 10 },
-  { name: "variantImages", maxCount: 100 },
-]);
+const uploadMultipleImage = upload.array("productImages", 10); // For multiple product images
 const uploadFile = upload.single("file");
 const uploadProductImage = upload.single("productImage");
 

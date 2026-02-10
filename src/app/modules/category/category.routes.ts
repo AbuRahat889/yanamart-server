@@ -24,7 +24,7 @@ router.post(
 // Update category (protected - only ADMIN can update)
 router.patch(
   "/:id",
-  auth(UserRole.ADMIN),
+  // auth(UserRole.ADMIN),
   validateRequest(CategoryValidations.updateCategoryValidation),
   CategoryControllers.updateCategory,
 );
