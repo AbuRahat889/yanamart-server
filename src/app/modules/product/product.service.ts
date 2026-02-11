@@ -1,9 +1,8 @@
+import httpStatus from "http-status";
+import ApiError from "../../errors/ApiError";
 import { paginationHelper } from "../../helpers/paginationHelper";
 import { IPaginationOptions } from "../../interface/pagination.type";
 import prisma from "../../lib/prisma";
-import httpStatus from "http-status";
-import ApiError from "../../errors/ApiError";
-import { deleteFromS3ByUrl } from "../../lib/deleteFromS3ByUrl";
 import { fileUploader } from "../../middlewares/fileUploader";
 
 interface IProductFilters extends IPaginationOptions {
@@ -171,7 +170,6 @@ const getProductById = async (id: string) => {
           categoryName: true,
         },
       },
-      reviews: true,
     },
   });
 

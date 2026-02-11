@@ -16,7 +16,9 @@ const getAllCategories = catchAsync(async (req: Request, res: Response) => {
 });
 
 const createCategory = catchAsync(async (req: Request, res: Response) => {
-  const result = await CategoryServices.createCategory(req.body);
+  const payload = req.body;
+  const file = req.file as Express.Multer.File;
+  const result = await CategoryServices.createCategory(payload, file);
   sendResponse(res, {
     statusCode: httpStatus.CREATED,
     success: true,
@@ -38,7 +40,13 @@ const getCategoryById = catchAsync(async (req: Request, res: Response) => {
 
 const updateCategory = catchAsync(async (req: Request, res: Response) => {
   const { id } = req.params;
-  const result = await CategoryServices.updateCategory(id as string, req.body);
+  const payload = req.body;
+  const file = req.file as Express.Multer.File;
+  const result = await CategoryServices.updateCategory(
+    id as string,
+    payload,
+    file,
+  );
   sendResponse(res, {
     statusCode: httpStatus.OK,
     success: true,

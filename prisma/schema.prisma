@@ -62,11 +62,12 @@ model OtpVerificationToken {
 }
 
 model Category {
-  id           String    @id @default(auto()) @map("_id") @db.ObjectId
-  categoryName String    @unique
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
-  products     Product[]
+  id            String    @id @default(auto()) @map("_id") @db.ObjectId
+  categoryName  String    @unique
+  categoryImage String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  products      Product[]
 
   @@map("categories")
 }

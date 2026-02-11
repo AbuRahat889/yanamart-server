@@ -4,6 +4,8 @@ import auth from "../../middlewares/auth";
 import validateRequest from "../../middlewares/validateRequest";
 import { CategoryControllers } from "./category.controller";
 import { CategoryValidations } from "./category.validation";
+import parseBodyData from "../../middlewares/parseBodyData";
+import { fileUploader } from "../../middlewares/fileUploader";
 
 const router = express.Router();
 
@@ -16,7 +18,9 @@ router.get("/:id", CategoryControllers.getCategoryById);
 // Create category (protected - only ADMIN can create)
 router.post(
   "/",
-  // auth(UserRole.ADMIN),
+  auth(UserRole.ADMIN),
+  fileUploader.uploadSignatureImage,
+  parseBodyData,
   validateRequest(CategoryValidations.createCategoryValidation),
   CategoryControllers.createCategory,
 );
@@ -24,7 +28,9 @@ router.post(
 // Update category (protected - only ADMIN can update)
 router.patch(
   "/:id",
-  // auth(UserRole.ADMIN),
+  auth(UserRole.ADMIN),
+  fileUploader.uploadSignatureImage,
+  parseBodyData,
   validateRequest(CategoryValidations.updateCategoryValidation),
   CategoryControllers.updateCategory,
 );

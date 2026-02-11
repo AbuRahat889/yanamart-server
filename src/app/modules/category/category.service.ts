@@ -3,12 +3,13 @@ import ApiError from "../../errors/ApiError";
 import { paginationHelper } from "../../helpers/paginationHelper";
 import { IPaginationOptions } from "../../interface/pagination.type";
 import prisma from "../../lib/prisma";
+import { fileUploader } from "../../middlewares/fileUploader";
 
 const getAllCategories = async (
   options: IPaginationOptions & { search?: string },
 ) => {
   const { limit, page, skip } = paginationHelper.calculatePagination(options);
-  const { search } = options;
+  // const { search } = options;
 
   const whereCondition: any = {};
 
@@ -27,6 +28,7 @@ const getAllCategories = async (
     select: {
       id: true,
       categoryName: true,
+      categoryImage: true,
       createdAt: true,
       updatedAt: true,
     },
@@ -47,7 +49,7 @@ const getAllCategories = async (
   };
 };
 
-const createCategory = async (payload: { categoryName: string }) => {
+const createCategory = async (payload: any, file?: Express.Multer.File) => {
   // Check if category already exists
   const existingCategory = await prisma.category.findUnique({
     where: {
@@ -59,8 +61,26 @@ const createCategory = async (payload: { categoryName: string }) => {
     throw new ApiError(httpStatus.CONFLICT, "Category already exists");
   }
 
+  let imageUrl: string | null = null;
+
+  if (file) {
+    try {
+      const uploadResult = await fileUploader.uploadToDigitalOcean(file);
+      imageUrl = uploadResult.Location;
+    } catch (error) {
+      console.error("Image upload failed:", error);
+      throw new ApiError(
+        httpStatus.INTERNAL_SERVER_ERROR,
+        `Failed to upload image: ${file.originalname}`,
+      );
+    }
+  }
+
   const category = await prisma.category.create({
-    data: payload,
+    data: {
+      categoryName: payload.categoryName,
+      categoryImage: imageUrl,
+    },
   });
 
   return category;
@@ -82,30 +102,31 @@ const getCategoryById = async (id: string) => {
 
 const updateCategory = async (
   id: string,
-  payload: {
-    categoryName?: string;
-  },
+  payload: { categoryName?: string },
+  file?: Express.Multer.File,
 ) => {
-  // Check if category exists
   const existingCategory = await prisma.category.findUnique({
-    where: {
-      id,
-    },
+    where: { id },
   });
 
   if (!existingCategory) {
     throw new ApiError(httpStatus.NOT_FOUND, "Category not found");
   }
 
-  // If updating categoryName, check if new name already exists
+  let imageUrl: string | null = existingCategory.categoryImage;
+
+  // Normalize category name
+  if (payload.categoryName) {
+    payload.categoryName = payload.categoryName.trim();
+  }
+
+  // Check duplicate name
   if (
     payload.categoryName &&
     payload.categoryName !== existingCategory.categoryName
   ) {
     const duplicateCategory = await prisma.category.findUnique({
-      where: {
-        categoryName: payload.categoryName,
-      },
+      where: { categoryName: payload.categoryName },
     });
 
     if (duplicateCategory) {
@@ -113,11 +134,26 @@ const updateCategory = async (
     }
   }
 
+  // Upload new image
+  if (file) {
+    try {
+      const uploadResult = await fileUploader.uploadToDigitalOcean(file);
+      imageUrl = uploadResult.Location;
+    } catch (error) {
+      console.error("Image upload failed:", error);
+      throw new ApiError(
+        httpStatus.INTERNAL_SERVER_ERROR,
+        `Failed to upload image: ${file.originalname}`,
+      );
+    }
+  }
+
   const updatedCategory = await prisma.category.update({
-    where: {
-      id,
+    where: { id },
+    data: {
+      ...payload,
+      categoryImage: imageUrl,
     },
-    data: payload,
   });
 
   return updatedCategory;

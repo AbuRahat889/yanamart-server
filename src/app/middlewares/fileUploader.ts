@@ -34,7 +34,7 @@ const upload = multer({ storage });
 // Single / multi upload configs
 const uploadProfileImage = upload.single("profileImage");
 const chatImage = upload.single("chatImage");
-const uploadSignatureImage = upload.single("signature");
+const uploadSignatureImage = upload.single("image");
 const uploadMultipleImage = upload.array("productImages", 10);
 const uploadFile = upload.single("file");
 const uploadProductImage = upload.single("productImage");
