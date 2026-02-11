@@ -347,6 +347,37 @@ const addReview = async (
   return review;
 };
 
+// Get reviews for a product along with star summary
+const getAllReviews = async (options: IPaginationOptions) => {
+  const { limit, page, skip } = paginationHelper.calculatePagination(options);
+
+  const reviews = await prisma.review.findMany({
+    orderBy: { createdAt: "desc" },
+    take: limit,
+    skip,
+    include: {
+      product: {
+        select: {
+          id: true,
+          productName: true,
+        },
+      },
+    },
+  });
+
+  const totalReviews = await prisma.review.count();
+
+  return {
+    meta: {
+      page,
+      limit,
+      total: totalReviews,
+      totalPages: Math.ceil(totalReviews / limit),
+    },
+    data: reviews,
+  };
+};
+
 const getProductReviews = async (productId: string) => {
   const product = await prisma.product.findUnique({
     where: { id: productId },
@@ -387,6 +418,25 @@ const getProductReviews = async (productId: string) => {
   };
 };
 
+const updateReviewStatus = async (id: string, payload: { status: any }) => {
+  const review = await prisma.review.findUnique({
+    where: { id },
+  });
+
+  if (!review) {
+    throw new ApiError(httpStatus.NOT_FOUND, "Review not found");
+  }
+
+  const updatedReview = await prisma.review.update({
+    where: { id },
+    data: {
+      status: payload.status,
+    },
+  });
+
+  return updatedReview;
+};
+
 export const ProductServices = {
   getAllProducts,
   createProduct,
@@ -395,5 +445,7 @@ export const ProductServices = {
   updateProduct,
   deleteProduct,
   addReview,
+  getAllReviews,
   getProductReviews,
+  updateReviewStatus,
 };

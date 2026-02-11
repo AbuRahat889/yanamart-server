@@ -97,6 +97,16 @@ const addReview = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
+const getAllReviews = catchAsync(async (req: Request, res: Response) => {
+  const result = await ProductServices.getAllReviews(req.query);
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "Reviews fetched successfully",
+    data: result,
+  });
+});
+
 const getProductReviews = catchAsync(async (req: Request, res: Response) => {
   const { productId } = req.params;
   const result = await ProductServices.getProductReviews(productId as string);
@@ -104,6 +114,22 @@ const getProductReviews = catchAsync(async (req: Request, res: Response) => {
     statusCode: httpStatus.OK,
     success: true,
     message: "Reviews fetched successfully",
+    data: result,
+  });
+});
+const updateReviewStatus = catchAsync(async (req: Request, res: Response) => {
+  const { id } = req.params;
+  const payload = req.body;
+  console.log(payload, id);
+
+  const result = await ProductServices.updateReviewStatus(
+    id as string,
+    payload,
+  );
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "Review status updated successfully",
     data: result,
   });
 });
@@ -116,5 +142,7 @@ export const ProductControllers = {
   updateProduct,
   deleteProduct,
   addReview,
+  getAllReviews,
   getProductReviews,
+  updateReviewStatus,
 };

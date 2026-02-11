@@ -12,6 +12,9 @@ const router = express.Router();
 // Get all products
 router.get("/", ProductControllers.getAllProducts);
 
+// Product Reviews
+router.get("/reviews", ProductControllers.getAllReviews);
+
 // Get product by ID
 router.get("/:id", ProductControllers.getProductById);
 // get related products by product ID
@@ -44,5 +47,11 @@ router.delete("/:id", auth(UserRole.ADMIN), ProductControllers.deleteProduct);
 router.post("/:productId/reviews", ProductControllers.addReview);
 
 router.get("/:productId/reviews", ProductControllers.getProductReviews);
+
+router.patch(
+  "/reviews/:id",
+  auth(UserRole.ADMIN),
+  ProductControllers.updateReviewStatus,
+);
 
 export const ProductRouters = router;
