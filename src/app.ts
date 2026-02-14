@@ -11,6 +11,8 @@ import prisma from "./app/lib/prisma";
 import { successTemplate } from "./app/lib/successTemplete";
 import globalErrorHandler from "./app/middlewares/globalErrorHandler";
 import router from "./app/routes";
+import uploadRoutes from "./app/modules/upload/upload.route";
+
 
 const app: Application = express();
 const corsOptions = {
@@ -80,6 +82,7 @@ app.use("/cancel", (req: Request, res: Response) => {
 app.use(morgan("dev"));
 
 app.use("/api/v1", router);
+app.use("/uploder", uploadRoutes);
 
 app.use(globalErrorHandler);
 
