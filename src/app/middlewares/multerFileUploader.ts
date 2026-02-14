@@ -11,9 +11,7 @@ const storage = multer.diskStorage({
 });
 
 const upload = multer({ storage });
-const uploadProfileImage = upload.single("profileImage");
-
-
+const uploadProfileImage = upload.array("images");
 
 // Export file uploader methods
 export const fileUploader = {

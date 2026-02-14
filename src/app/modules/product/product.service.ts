@@ -3,7 +3,8 @@ import ApiError from "../../errors/ApiError";
 import { paginationHelper } from "../../helpers/paginationHelper";
 import { IPaginationOptions } from "../../interface/pagination.type";
 import prisma from "../../lib/prisma";
-import { fileUploader } from "../../middlewares/fileUploader";
+import { fileUploader } from "../../middlewares/multerFileUploader";
+import cloudinary from "../../../config/cloudinary";
 
 interface IProductFilters extends IPaginationOptions {
   search?: string;
@@ -118,14 +119,15 @@ const createProduct = async (payload: any, files: Express.Multer.File[]) => {
     throw new ApiError(httpStatus.NOT_FOUND, "Category not found");
   }
   // Upload files to DigitalOcean and collect URLs
-  const imageUrls: string[] = [];
+  const uploadedUrls: string[] = [];
 
   if (files && files.length > 0) {
     for (const file of files) {
       try {
-        const uploadResult = await fileUploader.uploadToDigitalOcean(file);
-        console.log(uploadResult, "check");
-        imageUrls.push(uploadResult.Location);
+        const result = await cloudinary.uploader.upload(file.path);
+        console.log("check", result);
+
+        uploadedUrls.push(result.secure_url);
       } catch (error) {
         console.error("Image upload failed:", error);
         throw new ApiError(
@@ -136,6 +138,8 @@ const createProduct = async (payload: any, files: Express.Multer.File[]) => {
     }
   }
 
+  // console.log(uploadedUrls);
+
   // Create the product
   const product = await prisma.product.create({
     data: {
@@ -145,7 +149,7 @@ const createProduct = async (payload: any, files: Express.Multer.File[]) => {
       productPrice: payload.productPrice,
       discountPrice: payload.discountPrice,
       productStock: payload.productStock,
-      productImages: imageUrls,
+      productImages: uploadedUrls,
     },
     include: {
       category: {
@@ -210,8 +214,9 @@ const updateProduct = async (
     productPrice?: number;
     discountPrice?: number;
     productStock?: number;
+    productImages?: string[];
   },
-  files?: Express.Multer.File[],
+  // files?: Express.Multer.File[],
 ) => {
   // Check if product exists
   const existingProduct = await prisma.product.findUnique({
@@ -234,30 +239,31 @@ const updateProduct = async (
   }
 
   // Upload new files to DigitalOcean and collect URLs
-  const imageUrls: string[] = [];
-  if (files && files.length > 0) {
-    for (const file of files) {
-      try {
-        const uploadResult = await fileUploader.uploadToDigitalOcean(file);
-        imageUrls.push(uploadResult.Location);
-      } catch (error) {
-        console.error("Image upload failed:", error);
-        throw new ApiError(
-          httpStatus.INTERNAL_SERVER_ERROR,
-          `Failed to upload image: ${file.originalname}`,
-        );
-      }
-    }
-  }
+  // const imageUrls: string[] = [];
+  // if (files && files.length > 0) {
+  //   for (const file of files) {
+  //     try {
+  //       const uploadResult = await fileUploader.uploadToDigitalOcean(file);
+  //       imageUrls.push(uploadResult.Location);
+  //     } catch (error) {
+  //       console.error("Image upload failed:", error);
+  //       throw new ApiError(
+  //         httpStatus.INTERNAL_SERVER_ERROR,
+  //         `Failed to upload image: ${file.originalname}`,
+  //       );
+  //     }
+  //   }
+  // }
 
   // Prepare update data
   const updateData: any = { ...payload };
 
   // If new images were uploaded, replace the old ones
   // If you want to append instead of replace, use: [...existingProduct.productImages, ...imageUrls]
-  if (imageUrls.length > 0) {
-    updateData.productImages = imageUrls;
-  }
+
+  // if (imageUrls.length > 0) {
+  //   updateData.productImages = imageUrls;
+  // }
 
   const updatedProduct = await prisma.product.update({
     where: { id },

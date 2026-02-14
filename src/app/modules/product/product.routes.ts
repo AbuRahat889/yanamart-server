@@ -4,8 +4,9 @@ import auth from "../../middlewares/auth";
 import validateRequest from "../../middlewares/validateRequest";
 import { ProductControllers } from "./product.controller";
 import { ProductValidations } from "./product.validation";
-import { fileUploader } from "../../middlewares/fileUploader";
 import parseBodyData from "../../middlewares/parseBodyData";
+import { fileUploader } from "../../middlewares/multerFileUploader";
+import { uploadMultipleToCloudinary } from "../../middlewares/cloudinary";
 
 const router = express.Router();
 
@@ -24,7 +25,9 @@ router.get("/:id/related", ProductControllers.getRelatedProducts);
 router.post(
   "/",
   auth(UserRole.ADMIN),
-  fileUploader.uploadMultipleImage,
+  // fileUploader.uploadMultipleImage,
+  fileUploader.uploadProfileImage, // Multer saves locally
+  // uploadMultipleToCloudinary,
   parseBodyData,
   validateRequest(ProductValidations.createProductValidation),
   ProductControllers.createProduct,
@@ -34,8 +37,8 @@ router.post(
 router.patch(
   "/:id",
   auth(UserRole.ADMIN),
-  fileUploader.uploadMultipleImage,
-  parseBodyData,
+  // fileUploader.uploadMultipleImage,
+  // parseBodyData,
   validateRequest(ProductValidations.updateProductValidation),
   ProductControllers.updateProduct,
 );
