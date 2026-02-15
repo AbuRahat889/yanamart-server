@@ -1,4 +1,4 @@
-import { OrderStatus } from "@prisma/client";
+import { OrderStatus, PaymentMethod } from "@prisma/client";
 import httpStatus from "http-status";
 import ApiError from "../../errors/ApiError";
 import { paginationHelper } from "../../helpers/paginationHelper";
@@ -71,28 +71,104 @@ const getAllOrders = async (filters: IOrderFilters) => {
   };
 };
 
+// userName
+// phoneNumber
+// district
+// address
+// totalAmount
+// deliveryCharge
+// paymentMethod
+// transactionId (optional)
+
 const createOrder = async (payload: {
   userName: string;
   userPhoneNumber: string;
   district?: string;
   address: string;
-  price: number;
   deliveryCharge: number;
-  totalAmount: number;
-  paymentMethod: string;
-  status?: OrderStatus;
+  paymentMethod: PaymentMethod;
+  transactionId?: string;
+  orderItems: {
+    productId: string;
+    quantity: number;
+    price: number;
+  }[];
 }) => {
-  // Validate that totalAmount = price + deliveryCharge
-  const calculatedTotal = payload.price + payload.deliveryCharge;
-  if (Math.abs(calculatedTotal - payload.totalAmount) > 0.01) {
+  const {
+    userName,
+    userPhoneNumber,
+    district,
+    address,
+    deliveryCharge,
+    paymentMethod,
+    transactionId,
+    orderItems,
+  } = payload;
+
+  if (!orderItems || orderItems.length === 0) {
+    throw new ApiError(httpStatus.BAD_REQUEST, "Order items are required");
+  }
+
+  // 🔥 Fetch product prices
+  const productIds = orderItems.map((item) => item.productId);
+
+  const products = await prisma.product.findMany({
+    where: {
+      id: { in: productIds },
+    },
+  });
+
+  // 🔥 Calculate total product price
+  let productTotal = 0;
+
+  const formattedOrderItems = orderItems.map((item) => {
+    const product = products.find((p) => p.id === item.productId);
+
+    if (!product) {
+      throw new ApiError(
+        httpStatus.NOT_FOUND,
+        `Product not found: ${item.productId}`,
+      );
+    }
+
+    const itemTotal = product.productPrice * item.quantity;
+    productTotal += itemTotal;
+
+    return {
+      productId: item.productId,
+      quantity: item.quantity,
+      price: product.productPrice,
+      productImages: product.productImages,
+    };
+  });
+
+  const totalAmount = productTotal + deliveryCharge;
+  if (paymentMethod === "BKASH" && !transactionId) {
     throw new ApiError(
       httpStatus.BAD_REQUEST,
-      "Total amount does not match price + delivery charge"
+      "Transaction ID is required for BKASH payment",
     );
   }
 
+  // 🔥 Create order with nested orderItems
   const order = await prisma.order.create({
-    data: payload,
+    data: {
+      userName,
+      userPhoneNumber,
+      district,
+      address,
+      deliveryCharge,
+      totalAmount,
+      paymentMethod,
+      transactionId,
+
+      orderItems: {
+        create: formattedOrderItems,
+      },
+    },
+    include: {
+      orderItems: true,
+    },
   });
 
   return order;
@@ -103,57 +179,19 @@ const getOrderById = async (id: string) => {
     where: { id },
   });
 
+  const orderItems = await prisma.orderItems.findMany({
+    where: { orderId: id },
+  });
+
+  if (order) {
+    return { ...order, orderItems };
+  }
+
   if (!order) {
     throw new ApiError(httpStatus.NOT_FOUND, "Order not found");
   }
 
   return order;
-};
-
-const updateOrder = async (
-  id: string,
-  payload: {
-    userName?: string;
-    userPhoneNumber?: string;
-    district?: string;
-    address?: string;
-    price?: number;
-    deliveryCharge?: number;
-    totalAmount?: number;
-    paymentMethod?: string;
-    status?: OrderStatus;
-  }
-) => {
-  // Check if order exists
-  const existingOrder = await prisma.order.findUnique({
-    where: { id },
-  });
-
-  if (!existingOrder) {
-    throw new ApiError(httpStatus.NOT_FOUND, "Order not found");
-  }
-
-  // If price or deliveryCharge is being updated, validate totalAmount
-  if (payload.price !== undefined || payload.deliveryCharge !== undefined) {
-    const price = payload.price ?? existingOrder.price;
-    const deliveryCharge = payload.deliveryCharge ?? existingOrder.deliveryCharge;
-    const totalAmount = payload.totalAmount ?? existingOrder.totalAmount;
-    const calculatedTotal = price + deliveryCharge;
-
-    if (Math.abs(calculatedTotal - totalAmount) > 0.01) {
-      throw new ApiError(
-        httpStatus.BAD_REQUEST,
-        "Total amount does not match price + delivery charge"
-      );
-    }
-  }
-
-  const updatedOrder = await prisma.order.update({
-    where: { id },
-    data: payload,
-  });
-
-  return updatedOrder;
 };
 
 const deleteOrder = async (id: string) => {
@@ -195,7 +233,6 @@ export const OrderServices = {
   getAllOrders,
   createOrder,
   getOrderById,
-  updateOrder,
   deleteOrder,
   updateOrderStatus,
 };

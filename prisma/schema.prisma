@@ -86,8 +86,9 @@ model Product {
   updatedAt          DateTime @updatedAt
   productImages      String[] @default([])
 
-  category Category @relation(fields: [productCategory], references: [id], onDelete: Cascade)
-  reviews  Review[]
+  category   Category     @relation(fields: [productCategory], references: [id], onDelete: Cascade)
+  reviews    Review[]
+  orderItems OrderItems[]
 
   @@index([productCategory])
   @@map("products")
@@ -112,22 +113,51 @@ model Review {
 }
 
 model Order {
-  id              String      @id @default(auto()) @map("_id") @db.ObjectId
+  id              String  @id @default(auto()) @map("_id") @db.ObjectId
   userName        String
   userPhoneNumber String
   district        String?
   address         String
-  price           Float
-  deliveryCharge  Float
-  totalAmount     Float
-  paymentMethod   String
-  status          OrderStatus @default(PENDING)
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
+
+  deliveryCharge Float
+  paymentMethod  PaymentMethod @default(CASH_ON_DELIVERY)
+  transactionId  String?
+  totalAmount    Float
+
+  status     OrderStatus  @default(PENDING)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+  orderItems OrderItems[]
 
   @@index([status])
   @@map("orders")
 }
+
+model OrderItems {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  orderId       String   @db.ObjectId
+  productId     String   @db.ObjectId
+  productImages String[] @default([])
+  quantity      Int
+  price         Float
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@index([productId])
+  @@map("orderItems")
+}
+
+// userName 
+// phoneNumber
+// district
+// address
+// quantity
+// totalAmount
+// deliveryCharge
+// paymentMethod
+// transactionId (optional) 
 
 enum OrderStatus {
   PENDING
@@ -163,4 +193,9 @@ enum EnumGender {
   Male
   Female
   Other
+}
+
+enum PaymentMethod {
+  CASH_ON_DELIVERY
+  BKASH
 }

@@ -20,14 +20,6 @@ router.post(
   OrderControllers.createOrder,
 );
 
-// Update order (ADMIN only)
-router.patch(
-  "/:id",
-  auth(UserRole.ADMIN),
-  validateRequest(OrderValidations.updateOrderValidation),
-  OrderControllers.updateOrder,
-);
-
 // Update order status (ADMIN only)
 router.patch(
   "/:id/status",
@@ -36,10 +28,6 @@ router.patch(
 );
 
 // Delete order (ADMIN only)
-router.delete(
-  "/:id",
-  auth(UserRole.ADMIN),
-  OrderControllers.deleteOrder,
-);
+router.delete("/:id", auth(UserRole.ADMIN), OrderControllers.deleteOrder);
 
 export const OrderRouters = router;
