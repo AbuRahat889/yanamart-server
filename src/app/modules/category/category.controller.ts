@@ -17,8 +17,8 @@ const getAllCategories = catchAsync(async (req: Request, res: Response) => {
 
 const createCategory = catchAsync(async (req: Request, res: Response) => {
   const payload = req.body;
-  const file = req.file as Express.Multer.File;
-  const result = await CategoryServices.createCategory(payload, file);
+  const files = req.files as Express.Multer.File[];
+  const result = await CategoryServices.createCategory(payload, files);
   sendResponse(res, {
     statusCode: httpStatus.CREATED,
     success: true,

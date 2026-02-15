@@ -4,6 +4,7 @@ import { paginationHelper } from "../../helpers/paginationHelper";
 import { IPaginationOptions } from "../../interface/pagination.type";
 import prisma from "../../lib/prisma";
 import { fileUploader } from "../../middlewares/fileUploader";
+import cloudinary from "../../../config/cloudinary";
 
 const getAllCategories = async (
   options: IPaginationOptions & { search?: string },
@@ -49,7 +50,7 @@ const getAllCategories = async (
   };
 };
 
-const createCategory = async (payload: any, file?: Express.Multer.File) => {
+const createCategory = async (payload: any, files?: Express.Multer.File[]) => {
   // Check if category already exists
   const existingCategory = await prisma.category.findUnique({
     where: {
@@ -61,18 +62,33 @@ const createCategory = async (payload: any, file?: Express.Multer.File) => {
     throw new ApiError(httpStatus.CONFLICT, "Category already exists");
   }
 
-  let imageUrl: string | null = null;
+  let imageUrl: string[] = [];
 
-  if (file) {
-    try {
-      const uploadResult = await fileUploader.uploadToDigitalOcean(file);
-      imageUrl = uploadResult.Location;
-    } catch (error) {
-      console.error("Image upload failed:", error);
-      throw new ApiError(
-        httpStatus.INTERNAL_SERVER_ERROR,
-        `Failed to upload image: ${file.originalname}`,
-      );
+  // if (file) {
+  //   try {
+  //     const uploadResult = await fileUploader.uploadToDigitalOcean(file);
+  //     imageUrl = uploadResult.Location;
+  //   } catch (error) {
+  //     console.error("Image upload failed:", error);
+  //     throw new ApiError(
+  //       httpStatus.INTERNAL_SERVER_ERROR,
+  //       `Failed to upload image: ${file.originalname}`,
+  //     );
+  //   }
+  // }
+
+  if (files && files.length > 0) {
+    for (const file of files) {
+      try {
+        const result = await cloudinary.uploader.upload(file.path);
+        imageUrl.push(result.secure_url);
+      } catch (error) {
+        console.error("Image upload failed:", error);
+        throw new ApiError(
+          httpStatus.INTERNAL_SERVER_ERROR,
+          `Failed to upload image: ${file.originalname}`,
+        );
+      }
     }
   }
 
@@ -113,7 +129,7 @@ const updateCategory = async (
     throw new ApiError(httpStatus.NOT_FOUND, "Category not found");
   }
 
-  let imageUrl: string | null = existingCategory.categoryImage;
+  let imageUrl: string[] | null = existingCategory.categoryImage;
 
   // Normalize category name
   if (payload.categoryName) {
@@ -137,8 +153,8 @@ const updateCategory = async (
   // Upload new image
   if (file) {
     try {
-      const uploadResult = await fileUploader.uploadToDigitalOcean(file);
-      imageUrl = uploadResult.Location;
+      const result = await cloudinary.uploader.upload(file.path);
+      imageUrl.push(result.secure_url);
     } catch (error) {
       console.error("Image upload failed:", error);
       throw new ApiError(

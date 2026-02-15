@@ -5,7 +5,7 @@ import validateRequest from "../../middlewares/validateRequest";
 import { CategoryControllers } from "./category.controller";
 import { CategoryValidations } from "./category.validation";
 import parseBodyData from "../../middlewares/parseBodyData";
-import { fileUploader } from "../../middlewares/fileUploader";
+import { fileUploader } from "../../middlewares/multerFileUploader";
 
 const router = express.Router();
 
@@ -19,7 +19,7 @@ router.get("/:id", CategoryControllers.getCategoryById);
 router.post(
   "/",
   auth(UserRole.ADMIN),
-  fileUploader.uploadSignatureImage,
+  fileUploader.uploadProfileImage,
   parseBodyData,
   validateRequest(CategoryValidations.createCategoryValidation),
   CategoryControllers.createCategory,
@@ -29,7 +29,7 @@ router.post(
 router.patch(
   "/:id",
   auth(UserRole.ADMIN),
-  fileUploader.uploadSignatureImage,
+  fileUploader.uploadProfileImage,
   parseBodyData,
   validateRequest(CategoryValidations.updateCategoryValidation),
   CategoryControllers.updateCategory,

@@ -125,8 +125,6 @@ const createProduct = async (payload: any, files: Express.Multer.File[]) => {
     for (const file of files) {
       try {
         const result = await cloudinary.uploader.upload(file.path);
-        console.log("check", result);
-
         uploadedUrls.push(result.secure_url);
       } catch (error) {
         console.error("Image upload failed:", error);
@@ -216,7 +214,7 @@ const updateProduct = async (
     productStock?: number;
     productImages?: string[];
   },
-  // files?: Express.Multer.File[],
+  files?: Express.Multer.File[],
 ) => {
   // Check if product exists
   const existingProduct = await prisma.product.findUnique({
@@ -239,31 +237,28 @@ const updateProduct = async (
   }
 
   // Upload new files to DigitalOcean and collect URLs
-  // const imageUrls: string[] = [];
-  // if (files && files.length > 0) {
-  //   for (const file of files) {
-  //     try {
-  //       const uploadResult = await fileUploader.uploadToDigitalOcean(file);
-  //       imageUrls.push(uploadResult.Location);
-  //     } catch (error) {
-  //       console.error("Image upload failed:", error);
-  //       throw new ApiError(
-  //         httpStatus.INTERNAL_SERVER_ERROR,
-  //         `Failed to upload image: ${file.originalname}`,
-  //       );
-  //     }
-  //   }
-  // }
+  const imageUrls: string[] = [];
+
+  if (files && files.length > 0) {
+    for (const file of files) {
+      try {
+        const result = await cloudinary.uploader.upload(file.path);
+        imageUrls.push(result.secure_url);
+      } catch (error) {
+        throw new ApiError(
+          httpStatus.INTERNAL_SERVER_ERROR,
+          `Failed to upload image: ${file.originalname}`,
+        );
+      }
+    }
+  }
 
   // Prepare update data
   const updateData: any = { ...payload };
 
-  // If new images were uploaded, replace the old ones
-  // If you want to append instead of replace, use: [...existingProduct.productImages, ...imageUrls]
-
-  // if (imageUrls.length > 0) {
-  //   updateData.productImages = imageUrls;
-  // }
+  if (imageUrls.length > 0) {
+    updateData.productImages = imageUrls;
+  }
 
   const updatedProduct = await prisma.product.update({
     where: { id },
