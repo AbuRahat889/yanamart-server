@@ -3,7 +3,6 @@ import ApiError from "../../errors/ApiError";
 import { paginationHelper } from "../../helpers/paginationHelper";
 import { IPaginationOptions } from "../../interface/pagination.type";
 import prisma from "../../lib/prisma";
-import { fileUploader } from "../../middlewares/multerFileUploader";
 import cloudinary from "../../../config/cloudinary";
 
 interface IProductFilters extends IPaginationOptions {
@@ -52,11 +51,13 @@ const getAllProducts = async (filters: IProductFilters) => {
   // Filter by price range
   if (minPrice !== undefined || maxPrice !== undefined) {
     whereCondition.productPrice = {};
+
     if (minPrice !== undefined) {
-      whereCondition.productPrice.$gte = minPrice;
+      whereCondition.productPrice.gte = Number(minPrice);
     }
+
     if (maxPrice !== undefined) {
-      whereCondition.productPrice.$lte = maxPrice;
+      whereCondition.productPrice.lte = Number(maxPrice);
     }
   }
 
