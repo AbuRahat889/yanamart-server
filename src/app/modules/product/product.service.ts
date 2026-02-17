@@ -183,21 +183,22 @@ const getProductById = async (id: string) => {
   return product;
 };
 
-const getRelatedProducts = async (productId: string) => {
+const getRelatedProducts = async (id: string) => {
   const product = await prisma.product.findUnique({
-    where: { id: productId },
-    select: { productCategory: true },
+    where: { id: id },
+    select: { category: true },
   });
 
   if (!product) throw new ApiError(httpStatus.NOT_FOUND, "Product not found");
 
-  // Find other products in the same category (exclude current product)
   const related = await prisma.product.findMany({
     where: {
-      productCategory: product.productCategory,
-      NOT: { id: productId },
+      category: {
+        id: product.category.id,
+      },
+      NOT: { id: id },
     },
-    take: 10, // limit how many related products you want
+    take: 10,
     orderBy: { createdAt: "desc" },
   });
 

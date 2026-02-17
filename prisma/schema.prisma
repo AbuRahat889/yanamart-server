@@ -76,6 +76,7 @@ model Product {
   id                 String   @id @default(auto()) @map("_id") @db.ObjectId
   productName        String
   productCategory    String   @db.ObjectId
+  shortDescription   String   @default("lorem ipsum dolor sit amet, consectetur adipiscing elit. sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.")
   productDescription String
   productPrice       Float
   discountPrice      Float?
