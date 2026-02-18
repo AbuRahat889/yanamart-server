@@ -54,6 +54,14 @@ const getAllOrders = async (filters: IOrderFilters) => {
     orderBy,
     take: limit,
     skip,
+
+    include: {
+      _count: {
+        select: {
+          orderItems: true, // ⭐ item count
+        },
+      },
+    },
   });
 
   const totalOrders = await prisma.order.count({
@@ -70,15 +78,6 @@ const getAllOrders = async (filters: IOrderFilters) => {
     data: orders,
   };
 };
-
-// userName
-// phoneNumber
-// district
-// address
-// totalAmount
-// deliveryCharge
-// paymentMethod
-// transactionId (optional)
 
 const createOrder = async (payload: {
   userName: string;
@@ -109,69 +108,90 @@ const createOrder = async (payload: {
     throw new ApiError(httpStatus.BAD_REQUEST, "Order items are required");
   }
 
-  // 🔥 Fetch product prices
-  const productIds = orderItems.map((item) => item.productId);
+  return await prisma.$transaction(async (tx) => {
+    // 🔥 Fetch products
+    const productIds = orderItems.map((item) => item.productId);
 
-  const products = await prisma.product.findMany({
-    where: {
-      id: { in: productIds },
-    },
-  });
+    const products = await tx.product.findMany({
+      where: { id: { in: productIds } },
+    });
 
-  // 🔥 Calculate total product price
-  let productTotal = 0;
+    let productTotal = 0;
 
-  const formattedOrderItems = orderItems.map((item) => {
-    const product = products.find((p) => p.id === item.productId);
+    const formattedOrderItems = orderItems.map((item) => {
+      const product = products.find((p) => p.id === item.productId);
 
-    if (!product) {
+      if (!product) {
+        throw new ApiError(
+          httpStatus.NOT_FOUND,
+          `Product not found: ${item.productId}`,
+        );
+      }
+
+      // ⭐ STOCK VALIDATION
+      if (product.productStock < item.quantity) {
+        throw new ApiError(
+          httpStatus.BAD_REQUEST,
+          `Insufficient stock for ${product.productName}`,
+        );
+      }
+
+      const itemTotal = product.productPrice * item.quantity;
+      productTotal += itemTotal;
+
+      return {
+        productId: item.productId,
+        quantity: item.quantity,
+        price: product.productPrice,
+        productImages: product.productImages,
+      };
+    });
+
+    const totalAmount = productTotal + deliveryCharge;
+
+    if (paymentMethod === "BKASH" && !transactionId) {
       throw new ApiError(
-        httpStatus.NOT_FOUND,
-        `Product not found: ${item.productId}`,
+        httpStatus.BAD_REQUEST,
+        "Transaction ID is required for BKASH payment",
       );
     }
 
-    const itemTotal = product.productPrice * item.quantity;
-    productTotal += itemTotal;
-
-    return {
-      productId: item.productId,
-      quantity: item.quantity,
-      price: product.productPrice,
-      productImages: product.productImages,
-    };
-  });
-
-  const totalAmount = productTotal + deliveryCharge;
-  if (paymentMethod === "BKASH" && !transactionId) {
-    throw new ApiError(
-      httpStatus.BAD_REQUEST,
-      "Transaction ID is required for BKASH payment",
-    );
-  }
-
-  // 🔥 Create order with nested orderItems
-  const order = await prisma.order.create({
-    data: {
-      userName,
-      userPhoneNumber,
-      district,
-      address,
-      deliveryCharge,
-      totalAmount,
-      paymentMethod,
-      transactionId,
-
-      orderItems: {
-        create: formattedOrderItems,
+    // 🔥 CREATE ORDER
+    const order = await tx.order.create({
+      data: {
+        userName,
+        userPhoneNumber,
+        district,
+        address,
+        deliveryCharge,
+        totalAmount,
+        paymentMethod,
+        transactionId,
+        orderItems: {
+          create: formattedOrderItems,
+        },
       },
-    },
-    include: {
-      orderItems: true,
-    },
-  });
+      include: {
+        orderItems: true,
+      },
+    });
 
-  return order;
+    // UPDATE STOCK
+    await Promise.all(
+      orderItems.map((item) =>
+        tx.product.update({
+          where: { id: item.productId },
+          data: {
+            productStock: {
+              decrement: item.quantity,
+            },
+          },
+        }),
+      ),
+    );
+
+    return order;
+  });
 };
 
 const getOrderById = async (id: string) => {

@@ -390,18 +390,26 @@ const getProductReviews = async (productId: string) => {
     throw new ApiError(httpStatus.NOT_FOUND, "Product not found");
   }
 
-  // Fetch all reviews
+  // 🔥 Fetch only approved reviews
   const reviews = await prisma.review.findMany({
-    where: { productId },
+    where: {
+      productId,
+      status: "APPROVED", // ✅ filter here
+    },
     orderBy: { createdAt: "desc" },
   });
 
-  // Count reviews by star
+  // 🔥 Count approved reviews by star
   const starCounts = await Promise.all(
     [5, 4, 3, 2, 1].map(async (star) => {
       const count = await prisma.review.count({
-        where: { productId, rating: star },
+        where: {
+          productId,
+          rating: star,
+          status: "APPROVED", // ✅ filter here
+        },
       });
+
       return { star, count };
     }),
   );
@@ -417,7 +425,7 @@ const getProductReviews = async (productId: string) => {
 
   return {
     reviews,
-    starSummary, // e.g., { "5Star": 10, "4Star": 1, ... }
+    starSummary,
   };
 };
 

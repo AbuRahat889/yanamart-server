@@ -13,16 +13,9 @@ import globalErrorHandler from "./app/middlewares/globalErrorHandler";
 import router from "./app/routes";
 import uploadRoutes from "./app/modules/upload/upload.route";
 
-
 const app: Application = express();
 const corsOptions = {
-  origin: [
-    "https://sericiosmans-dashboard.vercel.app",
-    "http://localhost:3000",
-    "http://admin.serviciosremans.com",
-    "https://kamodoc-frontend.vercel.app",
-    "http://145.223.120.135:3000",
-  ],
+  origin: ["http://localhost:3000", "http://localhost:3001"],
   methods: ["GET", "POST", "PUT", "DELETE", "PATCH"],
   allowedHeaders: ["Content-Type", "Authorization"],
   credentials: true,
