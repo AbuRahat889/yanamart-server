@@ -19,6 +19,7 @@ const corsOptions = {
     "http://localhost:3000",
     "http://localhost:3001",
     "https://yanamart-dashboard.vercel.app",
+    "https://yana-mart-web.vercel.app",
   ],
   methods: ["GET", "POST", "PUT", "DELETE", "PATCH"],
   allowedHeaders: ["Content-Type", "Authorization"],
