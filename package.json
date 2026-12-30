@@ -3,10 +3,10 @@
   "version": "1.0.0",
   "main": "src/server.ts",
   "scripts": {
-    "start": "node init && node ./dist/server.js",
-    "test": "npm run -- dev ",
-    "dev": "node init && ts-node-dev --respawn --transpile-only src/server.ts",
-    "build": "node init && tsc",
+     "start": "node ./dist/server.js",
+  "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
+  "build": "tsc",
+  "test": "echo \"No tests configured\""
     "postinstall": "prisma generate"
   },
   "keywords": [],
